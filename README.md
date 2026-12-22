@@ -1,13 +1,15 @@
 # circuit-surgeon
 
-> **Mechanistic interpretability engine for grokking Transformers: Fourier circuit discovery, TopK Sparse Autoencoders (AuxK), causal path patching, and algebraic weight surgery.**
+**Takes apart a small transformer that learned modular arithmetic, and edits its weights to show how it works.**
+
+The model first memorizes its training examples, then suddenly learns the general rule. This project tracks that switch, finds the rotations the model uses to add numbers, and checks the explanation by changing the weights and predicting what happens.
+
+To try it, download [`demo/index.html`](demo/index.html) and open it in a browser. It runs the trained weights live.
 
 ![CI](https://github.com/solomonriaz/circuit-surgeon/actions/workflows/ci.yml/badge.svg)
 ![License: MIT](https://img.shields.io/badge/License-MIT-39d0d8.svg)
 ![Python 3.10+](https://img.shields.io/badge/Python-3.10%2B-3fb950.svg)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20%2F%20CUDA-f778ba.svg)
-
-`circuit-surgeon` trains a transparent, hookable Transformer from scratch on modular arithmetic until it **groks** from memorization to perfect generalization (`100.0%` train / `100.0%` val), tracks **exact Fourier progress measures** across phase transitions and slingshots, fits custom **TopK vs. L1 Sparse Autoencoders** on its MLP activations, and performs **causal weight surgery & phase-shift steering**—proving *mechanistically* that the network learned cyclic trigonometric rotations.
 
 <p align="center">
   <img src="artifacts/grokking_emergence.gif" alt="Grokking phase transition and embedding DFT emergence animation" width="88%" />
