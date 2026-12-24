@@ -63,8 +63,9 @@ def activation_patch_head(
     corrupt_x: torch.Tensor,
     clean_y: torch.Tensor,
     layer_idx: int = 0,
+    together: list[int] | None = None,
 ) -> list[dict[str, float]]:
-    """Patch a single attention head from clean_x into corrupt_x and measure logit recovery."""
+    """Patch each head (or the `together` heads at once) from clean_x into corrupt_x."""
     clean_logits, clean_cache = model(clean_x, return_cache=True)
     corrupt_logits = model(corrupt_x)
     clean_last = clean_logits[:, -1, :]
@@ -77,9 +78,9 @@ def activation_patch_head(
     clean_head_out = clean_cache[f"blocks.{layer_idx}.attn.head_out"]
 
     out_rows: list[dict[str, float]] = []
-    for h in range(model.cfg.n_heads):
+    for h in [together] if together else range(model.cfg.n_heads):
 
-        def patch(t: torch.Tensor, head_idx: int = h) -> torch.Tensor:
+        def patch(t: torch.Tensor, head_idx: int | list[int] = h) -> torch.Tensor:
             patched = t.clone()
             patched[:, head_idx] = clean_head_out[:, head_idx]
             return patched
@@ -90,7 +91,7 @@ def activation_patch_head(
         acc = (patched_last.argmax(dim=-1) == clean_y).float().mean().item()
         out_rows.append(
             {
-                "head": float(h),
+                "head": h if together else float(h),
                 "logit_recovery": float(recovery),
                 "patched_acc": float(acc),
                 "clean_target_logit": float(clean_target_logit),
@@ -136,9 +137,9 @@ def steer_modular_shift(
 ) -> dict[str, float]:
     """Causally shift (a + b) mod p -> (a + b + shift) mod p via weight-space Fourier rotation.
 
-    Rotates each Fourier (cos_k, sin_k) embedding plane of token `a` (or output unembedding W_U)
-    by angle theta_k = 2*pi*k*shift/p, proving the network implements modular addition as cyclic
-    rotations in the learned Fourier subspace.
+    Rotates the Fourier (cos_k, sin_k) planes of the output unembedding W_U by angle
+    theta_k = 2*pi*k*shift/p. Pass `key_freqs` to test the model: rotating every frequency only
+    renames the outputs, so it works on any model, even an untrained one.
     """
     shifted = copy.deepcopy(model).to(device)
     f_mat, _ = dft_matrix(p, device=device)

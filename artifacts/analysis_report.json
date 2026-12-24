@@ -370,6 +370,16 @@
       "corrupt_target_logit": 6.571630954742432
     }
   ],
+  "head_patching_top_two_together": {
+    "head": [
+      0,
+      1
+    ],
+    "logit_recovery": 0.9243759066928013,
+    "patched_acc": 0.9978086352348328,
+    "clean_target_logit": 33.47282028198242,
+    "corrupt_target_logit": 6.571630954742432
+  },
   "freq_ablation_cumulative": [
     {
       "removed_freqs": [
@@ -439,38 +449,6 @@
     9,
     18,
     27
-  ],
-  "steering_all_freqs": [
-    {
-      "shift": 0.0,
-      "shifted_acc": 1.0,
-      "orig_acc": 1.0,
-      "mean_circular_error": 0.0
-    },
-    {
-      "shift": 5.0,
-      "shifted_acc": 1.0,
-      "orig_acc": 0.0,
-      "mean_circular_error": 0.0
-    },
-    {
-      "shift": 9.0,
-      "shifted_acc": 1.0,
-      "orig_acc": 0.0,
-      "mean_circular_error": 0.0
-    },
-    {
-      "shift": 18.0,
-      "shifted_acc": 1.0,
-      "orig_acc": 0.0,
-      "mean_circular_error": 0.0
-    },
-    {
-      "shift": 27.0,
-      "shifted_acc": 1.0,
-      "orig_acc": 0.0,
-      "mean_circular_error": 0.0
-    }
   ],
   "steering_key_freqs_only": [
     {

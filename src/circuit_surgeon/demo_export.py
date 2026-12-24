@@ -259,7 +259,6 @@ function getEditedWE() {{
 function getEditedWU(shift) {{
   if (shift === 0) return W.W_U;
   const D = W.d_model;
-  const nF = Math.floor((p - 1) / 2);
   const out = W.W_U.map(r => new Float32Array(p));
   for (let d = 0; d < D; d++) {{
     const row = W.W_U[d];
@@ -270,7 +269,7 @@ function getEditedWU(shift) {{
       for (let x = 0; x < p; x++) s += row[x] * fr[x];
       c[r] = s;
     }}
-    for (let k = 1; k <= nF; k++) {{
+    for (const k of keyFreqs) {{
       const th = (2 * Math.PI * k * shift) / p;
       const cs = Math.cos(th), sn = Math.sin(th);
       const cc = c[2 * k - 1], ss = c[2 * k];
