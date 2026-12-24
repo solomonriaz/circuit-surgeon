@@ -23,7 +23,7 @@ To try it, download [`demo/index.html`](demo/index.html) and open it in a browse
 - **Fourier Progress Measures** ([`fourier.py`](src/circuit_surgeon/fourier.py)): Exact orthonormal real DFT basis, **Excluded Loss**, **Restricted Loss**, embedding DFT Gini sparsity, 2D logit Fourier spectra, and per-neuron spectral purity maps (following Nanda et al., 2023).
 - **Custom TopK & L1 Sparse Autoencoders** ([`sae.py`](src/circuit_surgeon/sae.py)): Implements **TopK SAE with AuxK dead-latent revival** (Gao et al., 2024), tangent-space unit-norm decoder gradients, cross-entropy **loss recovered** splicing, and automated Fourier harmonic feature labeling.
 - **Causal Interventions & Weight Surgery** ([`surgery.py`](src/circuit_surgeon/surgery.py)): Mean/zero head ablation, clean→corrupt **head activation patching**, surgical rank-2 DFT subspace removal from `W_E`, and closed-form **phase-shift steering** directly inside `W_U`.
-- **Interactive Weight-Surgery Explorer** ([`demo/index.html`](demo/index.html)): Zero-dependency browser app running the **actual trained PyTorch weights** live in JavaScript—scrub grokking epochs, click individual key frequencies to ablate them in real time, and drag a phase-shift slider $\Delta$ to watch predictions deterministically rotate modulo $p$.
+- **Interactive Weight-Surgery Explorer** ([`demo/index.html`](demo/index.html)): Zero-dependency browser app running the **actual trained PyTorch weights** live in JavaScript—scrub grokking epochs, click individual key frequencies to ablate them in real time, and drag a phase-shift slider $\Delta$ to watch the predicted answers rotate modulo $p$.
 
 ---
 
@@ -75,7 +75,7 @@ flowchart LR
 | Head 2 | 3.4% | 62.24% | +2.1321 |
 | Head 3 | 4.2% | 58.51% | +2.2824 |
 
-Heads 0 and 1 form the dominant operand-routing circuit, jointly recovering **82.4%** of the clean target logit under corruption.
+Heads 0 and 1 form the dominant operand-routing circuit, recovering **92.4%** of the clean target logit when both are patched together.
 
 ### 4. TopK SAE (AuxK) vs. L1 ReLU SAE & Causal Weight Surgery
 
@@ -104,7 +104,7 @@ Heads 0 and 1 form the dominant operand-routing circuit, jointly recovering **82
 | `[17, 13, 15, 3, 14]` (5 key freqs) | **2.8%** | Complete circuit erasure |
 | **Control (5 lowest-energy freqs)** | **100.0%** | `KL = 8.58e-5` — zero causal effect |
 
-**Closed-Form Phase-Shift Weight Steering:** Rotating the Fourier `(cos_k, sin_k)` planes inside `W_U` by $\theta_k = 2\pi k \Delta / 37$ achieves **`100.0%` exact shift accuracy** for every tested shift $\Delta \in \{0, 5, 9, 18, 27\}$.
+**Closed-Form Phase-Shift Weight Steering:** Rotating only the 5 key `(cos_k, sin_k)` planes inside `W_U` by $\theta_k = 2\pi k \Delta / 37$ moves the answer by exactly $\Delta$ for **`91.1%`**, **`94.6%`**, **`88.3%`** and **`82.9%`** of all inputs at $\Delta = 5, 9, 18, 27$. (Rotating all 18 frequencies always scores 100%, but it only renames the outputs and would do so for any model, so it is no evidence.)
 
 ---
 

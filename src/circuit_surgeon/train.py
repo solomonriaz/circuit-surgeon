@@ -32,7 +32,6 @@ from circuit_surgeon.surgery import (
     ablate_attention_heads,
     ablate_fourier_frequencies,
     activation_patch_head,
-    steer_modular_shift,
     steering_confusion_matrix,
 )
 from circuit_surgeon.tasks import ModularTaskConfig, build_modular_dataset
@@ -292,6 +291,10 @@ def run_full_analysis(
     corrupt_x = all_x.clone()
     corrupt_x[:, 0] = (corrupt_x[:, 0] + 13) % p
     head_patching = activation_patch_head(model, all_x, corrupt_x, all_y, layer_idx=0)
+    by_recovery = sorted(range(len(head_patching)), key=lambda h: -head_patching[h]["logit_recovery"])
+    top_two = activation_patch_head(
+        model, all_x, corrupt_x, all_y, layer_idx=0, together=sorted(by_recovery[:2])
+    )[0]
 
     # Causal Fourier weight surgery: remove top frequencies cumulatively by descending energy.
     all_energies = np.asarray(train_summary["final_energies"])
@@ -307,11 +310,10 @@ def run_full_analysis(
     control_freqs = sorted(int(idx) + 1 for idx in low_order[: len(key_freqs)])
     _, control_metrics = ablate_fourier_frequencies(model, all_x, all_y, p, control_freqs)
 
-    # Causal phase-shift steering on all frequencies vs key frequencies only.
+    # Steer the key frequencies only: turning all of them just renames the outputs, for any model.
     shifts = [0, max(1, p // 7), max(2, p // 4), max(3, p // 2), max(4, (3 * p) // 4)]
     shifts = sorted(set(s % p for s in shifts))
-    steer_mat, steer_rows = steering_confusion_matrix(model, p, shifts, key_freqs=None)
-    steer_key_only = [steer_modular_shift(model, p, s, key_freqs=key_freqs, device=device) for s in shifts]
+    steer_mat, steer_rows = steering_confusion_matrix(model, p, shifts, key_freqs=key_freqs)
 
     # Compute exact restricted & excluded loss on final model.
     r_loss, r_acc = restricted_loss(model, all_a, all_b, all_y, p, key_freqs)
@@ -342,11 +344,11 @@ def run_full_analysis(
         "top_sae_features": labeled_features[:16],
         "head_ablation": head_ablation,
         "head_patching": head_patching,
+        "head_patching_top_two_together": top_two,
         "freq_ablation_cumulative": freq_ablation,
         "control_ablation": control_metrics,
         "steering_shifts": shifts,
-        "steering_all_freqs": steer_rows,
-        "steering_key_freqs_only": steer_key_only,
+        "steering_key_freqs_only": steer_rows,
     }
     (out_path / "analysis_report.json").write_text(json.dumps(report, indent=2))
     return report

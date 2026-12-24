@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
+import numpy as np
 import torch
 
 from circuit_surgeon.fourier import (
@@ -12,7 +16,12 @@ from circuit_surgeon.fourier import (
 )
 from circuit_surgeon.model import HookedTransformer, TransformerConfig
 from circuit_surgeon.sae import SAEConfig, TopKSAE, train_sae
-from circuit_surgeon.surgery import ablate_attention_heads, ablate_fourier_frequencies
+from circuit_surgeon.surgery import (
+    ablate_attention_heads,
+    ablate_fourier_frequencies,
+    activation_patch_head,
+    steering_confusion_matrix,
+)
 from circuit_surgeon.tasks import ModularTaskConfig, build_modular_dataset
 
 
@@ -78,3 +87,28 @@ def test_surgery_and_head_ablation_shapes() -> None:
     assert len(head_res) == 4
     _, abl_metrics = ablate_fourier_frequencies(model, data["all_x"], data["all_y"], 17, freqs[:1])
     assert 0.0 <= abl_metrics["acc"] <= 1.0
+
+
+def test_published_steering_turns_only_the_key_frequencies() -> None:
+    artifacts = Path(__file__).parents[1] / "artifacts"
+    ckpt = torch.load(artifacts / "model.pt", weights_only=True)
+    model = HookedTransformer(TransformerConfig(**ckpt["model_cfg"]))
+    model.load_state_dict(ckpt["state_dict"])
+    shifts = json.loads((artifacts / "analysis_report.json").read_text())["steering_shifts"]
+    key_only, _ = steering_confusion_matrix(model, 37, shifts, key_freqs=ckpt["key_freqs"])
+    published = np.load(artifacts / "analysis_arrays.npz")["steer_matrix"]
+    assert np.allclose(published, key_only, atol=0.01)
+
+
+def test_heads_can_be_patched_together() -> None:
+    model = HookedTransformer(
+        TransformerConfig(vocab_size=19, output_size=17, d_model=32, n_heads=4, d_mlp=64)
+    )
+    data = build_modular_dataset(ModularTaskConfig(p=17))
+    corrupt = data["all_x"].clone()
+    corrupt[:, 0] = (corrupt[:, 0] + 3) % 17
+    rows = activation_patch_head(
+        model, data["all_x"], corrupt, data["all_y"], together=[0, 1, 2, 3]
+    )
+    assert len(rows) == 1
+    assert abs(rows[0]["logit_recovery"] - 1.0) < 1e-3
